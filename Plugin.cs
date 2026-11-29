@@ -122,51 +122,32 @@ public sealed class Plugin : IDalamudPlugin
     /// server already has. The workshop pointer is usually gone by now, so this is the
     /// only chance to report a dispatch made within the last poll interval.
     /// </summary>
+    /// <summary>
+    /// Sends the cached snapshot when it differs from what the server already has.
+    /// No game read happens here on purpose: during teardown the workshop structures may
+    /// already be freed, so the cache is the only safe source.
+    /// </summary>
     private void OnLogout(int type, int code)
     {
         _lastWorkshopSignature = null;
         _workshopUnavailable = false;
 
         var cached = _reader.Cached;
-        var current = _identityProvider.GetCurrentCharacter();
-        var key = current?.Key ?? cached?.Key;
-
-        // The client is still alive when Logout fires, so try one last read: a dispatch
-        // made within the last poll interval would not be in the cache yet. Fall back to
-        // the cache when the workshop is already unreachable.
-        CharacterWorkshopSnapshot? fresh = null;
-        if (key is not null)
-        {
-            try
-            {
-                fresh = _reader.Read(key);
-            }
-            catch (Exception ex)
-            {
-                _log.Debug(ex, "Logout read failed; falling back to the cached snapshot.");
-            }
-        }
-
-        var effective = fresh is not null && key is not null
-            ? new CachingSubmarineStateReader.CachedSnapshot(key, fresh)
-            : cached;
-
-        if (effective is null)
+        if (cached is null)
         {
             _log.Debug("Logout: no snapshot was ever readable; nothing to send.");
             return;
         }
 
-        var signature = BuildSignature(effective.Snapshot);
+        var signature = BuildSignature(cached.Snapshot);
         if (string.Equals(signature, _lastSentSignature, StringComparison.Ordinal))
         {
             _log.Debug("Logout: the fleet state was already reported; nothing to send.");
             return;
         }
 
-        _ = SendCachedOnLogoutAsync(effective, signature);
+        _ = SendCachedOnLogoutAsync(cached, signature);
     }
-
     private async Task SendCachedOnLogoutAsync(
         CachingSubmarineStateReader.CachedSnapshot cached,
         string signature)
@@ -434,6 +415,7 @@ public sealed class Plugin : IDalamudPlugin
         return _pluginInterface.GetPluginConfig() as Configuration ?? _configuration;
     }
 }
+
 
 
 
