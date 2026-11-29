@@ -141,7 +141,7 @@ public sealed class Plugin : IDalamudPlugin
         // A dispatch is acknowledged by the server after the menu closes, so checking on
         // the next frame can read the pre-dispatch state. Schedule a short burst instead:
         // the first check lands after the round trip, the others cover a slower one.
-        _log.Information($"[addon] {type} {args.AddonName}");
+        _log.Debug($"Workshop menu {type} ({args.AddonName}); scheduling fleet checks.");
         _extraChecks = 2;
         _nextWorkshopCheck = DateTime.UtcNow.AddSeconds(1);
     }
@@ -267,7 +267,7 @@ public sealed class Plugin : IDalamudPlugin
         if (snapshot is null)
         {
             _workshopUnavailable = true;
-            _log.Information("[check] workshop state unavailable");
+            _log.Debug("[check] workshop state unavailable");
             return;
         }
 
@@ -283,12 +283,12 @@ public sealed class Plugin : IDalamudPlugin
         var signature = BuildSignature(snapshot);
         if (string.Equals(signature, _lastWorkshopSignature, StringComparison.Ordinal))
         {
-            _log.Information("[check] state unchanged");
+            _log.Debug("[check] state unchanged");
             return;
         }
 
         _lastWorkshopSignature = signature;
-        _log.Information("[check] state changed; sending a report");
+        _log.Debug("[check] state changed; sending a report");
         _ = ReportOnChangeAsync();
     }
 
@@ -463,6 +463,7 @@ public sealed class Plugin : IDalamudPlugin
         return _pluginInterface.GetPluginConfig() as Configuration ?? _configuration;
     }
 }
+
 
 
 
