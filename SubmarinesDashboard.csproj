@@ -1,0 +1,29 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <!--
+      Dalamud API 15 requires .NET 10. The installed Dalamud 15.0.4.1 is a net10.0
+      assembly, so a net9.0 target fails with CS1705 (System.Runtime 10.0.0.0 referenced
+      by Dalamud). The SDK default net10.0-windows is used to match it. See README.
+    -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>SubmarinesDashboard</AssemblyName>
+    <RootNamespace>SubmarinesDashboard</RootNamespace>
+
+    <Version>0.1.0</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- The test project lives in this repo but must not be compiled into the plugin. -->
+  <ItemGroup>
+    <Compile Remove="tests\**\*.cs" />
+    <Content Remove="tests\**" />
+    <EmbeddedResource Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+</Project>

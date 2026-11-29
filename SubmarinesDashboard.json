@@ -1,0 +1,25 @@
+{
+  "Author": "junegob",
+  "Name": "Submarines Dashboard",
+  "Punchline": "Reports your free company submarine fleet to your own dashboard.",
+  "Description": "Reads the free company workshop submarine fleet and reports it to the Submarines Dashboard backend configured in the plugin settings. Reporting is opt-in per character: no request is made unless the current character is on the explicit allowlist.",
+  "InternalName": "SubmarinesDashboard",
+  "AssemblyVersion": "0.1.0.0",
+  "RepoUrl": "https://github.com/junegob/submarines-dashboard-plugin",
+  "ApplicableVersion": "any",
+  "Tags": [
+    "submarine",
+    "free company",
+    "dashboard",
+    "workshop"
+  ],
+  "CategoryTags": [
+    "utility"
+  ],
+  "DalamudApiLevel": 15,
+  "LoadRequiredState": 0,
+  "LoadSync": false,
+  "CanUnloadAsync": false,
+  "LoadPriority": 0,
+  "AcceptsFeedback": true
+}

@@ -1,0 +1,18 @@
+{
+  "batchId": "fixture-minimal-0001",
+  "capturedAt": "2026-11-29T10:00:00.000Z",
+  "fc": {
+    "name": "Blue Wake",
+    "world": "Ragnarok",
+    "character": "Tide Watcher"
+  },
+  "submarines": [
+    {
+      "slot": 1,
+      "name": "Nautilus",
+      "rank": 110,
+      "ceruleumTanks": 60,
+      "repairKits": 4
+    }
+  ]
+}

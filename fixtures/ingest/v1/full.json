@@ -1,0 +1,46 @@
+{
+  "batchId": "fixture-full-0001",
+  "capturedAt": "2026-11-29T10:00:00.000Z",
+  "fc": {
+    "name": "Crimson Fleet",
+    "world": "Ragnarok",
+    "character": "Aether Sailor"
+  },
+  "submarines": [
+    {
+      "slot": 1,
+      "name": "Unsinkable II",
+      "rank": 96,
+      "sectors": ["A-1", "B-2", "C-3", "D-4", "E-5"],
+      "routeLabel": "O-9 loop",
+      "ceruleumTanks": 140,
+      "repairKits": 8,
+      "departedAt": "2026-11-29T04:00:00.000Z",
+      "returnAt": "2026-11-29T16:00:00.000Z"
+    },
+    {
+      "slot": 2,
+      "name": "Deep Current",
+      "rank": 88,
+      "sectors": ["F-1", "G-2"],
+      "ceruleumTanks": 90,
+      "repairKits": 0,
+      "departedAt": "2026-11-28T20:00:00.000Z",
+      "returnAt": "2026-11-30T00:00:00.000Z"
+    },
+    {
+      "slot": 3,
+      "name": "Salt Hopper",
+      "rank": 42,
+      "ceruleumTanks": 100,
+      "repairKits": 12
+    },
+    {
+      "slot": 4,
+      "name": "Kelpie",
+      "rank": 12,
+      "ceruleumTanks": 0,
+      "repairKits": 3
+    }
+  ]
+}
