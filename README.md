@@ -159,8 +159,7 @@ Dalamud.
 Dalamud fetches the manifest from this site; the plugin itself comes from the
 GitHub release asset
 `https://github.com/junegob/submarines-dashboard-plugin/releases/latest/download/latest.zip`.
-**The repository must be public**, because Dalamud downloads the asset without
-credentials.
+The repository is public, so Dalamud can download the asset without credentials.
 
 Publishing an update means: bump `<Version>` in the project file, build in
 Release, tag a release, upload `bin\Release\SubmarinesDashboard\latest.zip` as
