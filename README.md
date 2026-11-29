@@ -153,22 +153,24 @@ Dalamud.
 
 1. In game, open `/xlsettings` → **Experimental** → **Custom Plugin Repositories**.
 2. Add:
-   `https://junegob.eu/submarines/dalamud/repo.json`
+   `https://junegob.eu/submarines/dalamud/repo.private.json`
 3. Save, then open `/xlplugins`, search for **Submarines Dashboard** and install it.
 
 Dalamud fetches the manifest and the plugin zip from this site, so the plugin
 repository itself can stay private. The manifest points at
-`https://junegob.eu/submarines/dalamud/latest.zip`.
+`https://junegob.eu/submarines/dalamud/SubmarinesDashboard.zip`.
 
 Publishing an update means: build in Release, copy
 `bin\Release\SubmarinesDashboard\latest.zip` into
-`submarines-dashboard-fe/public/dalamud/latest.zip`, bump `AssemblyVersion` and
-`LastUpdate` in both manifests, and deploy the frontend. Dalamud offers the
-update once the manifest version is newer than the installed one.
+`submarines-dashboard-fe/public/dalamud/SubmarinesDashboard.zip`, bump
+`AssemblyVersion` and `LastUpdate` in both manifests, and deploy the frontend.
+Dalamud offers the update once the manifest version is newer than the installed
+one.
 
-> Two manifests are published. `repo.json` lists the plugin normally;
-> `repo.private.json` is the same build with `IsHide: true`, so it stays out of
-> the installer list unless hidden plugins are shown. Both point at the same zip.
+> The manifest is `repo.private.json`, which sets `IsHide: true`: the plugin is
+> installed but stays out of the installer list unless hidden plugins are shown.
+> The public `repo.json` on the same site lists another plugin (No More Crafting
+> Noises) and deliberately does not contain this one.
 
 ### Manual / dev install
 
