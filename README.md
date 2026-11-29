@@ -153,7 +153,7 @@ Dalamud.
 
 1. In game, open `/xlsettings` → **Experimental** → **Custom Plugin Repositories**.
 2. Add:
-   `https://junegob.eu/submarines/dalamud/repo.private.json`
+   `https://junegob.eu/dalamud/repo.private.json`
 3. Save, then open `/xlplugins`, search for **Submarines Dashboard** and install it.
 
 Dalamud fetches the manifest from this site; the plugin itself comes from the
@@ -266,6 +266,7 @@ Both windows satisfy Dalamud's plugin validation; there is no separate settings 
 - Not verified: behaviour inside a running game client (no game client was used), including
   whether the character identity provider returns the expected values at login, and the
   actual workshop-reading implementation, which does not exist yet.
+
 
 
 
