@@ -153,20 +153,22 @@ Dalamud.
 
 1. In game, open `/xlsettings` → **Experimental** → **Custom Plugin Repositories**.
 2. Add:
-   `https://raw.githubusercontent.com/junegob/submarines-dashboard-plugin/main/pluginmaster.json`
+   `https://junegob.eu/submarines/dalamud/repo.json`
 3. Save, then open `/xlplugins`, search for **Submarines Dashboard** and install it.
 
-The repository entry points at
-`https://github.com/junegob/submarines-dashboard-plugin/releases/latest/download/latest.zip`.
-A GitHub release with that asset must exist before this install path works. Upload
-`bin\Release\SubmarinesDashboard\latest.zip` as the release asset, and keep
-`pluginmaster.json` and `SubmarinesDashboard.json` in sync with the assembly version.
+Dalamud fetches the manifest and the plugin zip from this site, so the plugin
+repository itself can stay private. The manifest points at
+`https://junegob.eu/submarines/dalamud/latest.zip`.
 
-> **The repository must be public.** Dalamud fetches `pluginmaster.json` and the release
-> asset without credentials, so a private repository cannot be used as a plugin source.
-> `v0.1.0` is published, but this repository is currently private, so the custom-repository
-> install path does not work until its visibility changes (or the manifest and zip are
-> hosted on a public URL).
+Publishing an update means: build in Release, copy
+`bin\Release\SubmarinesDashboard\latest.zip` into
+`submarines-dashboard-fe/public/dalamud/latest.zip`, bump `AssemblyVersion` and
+`LastUpdate` in both manifests, and deploy the frontend. Dalamud offers the
+update once the manifest version is newer than the installed one.
+
+> Two manifests are published. `repo.json` lists the plugin normally;
+> `repo.private.json` is the same build with `IsHide: true`, so it stays out of
+> the installer list unless hidden plugins are shown. Both point at the same zip.
 
 ### Manual / dev install
 

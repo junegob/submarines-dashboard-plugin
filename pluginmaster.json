@@ -6,7 +6,7 @@
     "Description": "Reads the free company workshop submarine fleet and reports it to the Submarines Dashboard backend configured in the plugin settings. Reporting is opt-in per character: no request is made unless the current character is on the explicit allowlist.",
     "InternalName": "SubmarinesDashboard",
     "AssemblyVersion": "0.1.0.0",
-    "RepoUrl": "https://github.com/junegob/submarines-dashboard-plugin",
+    "RepoUrl": "https://junegob.eu/submarines",
     "ApplicableVersion": "any",
     "Tags": [
       "submarine",
@@ -18,8 +18,9 @@
       "utility"
     ],
     "DalamudApiLevel": 15,
-    "DownloadLink": "https://github.com/junegob/submarines-dashboard-plugin/releases/latest/download/latest.zip",
-    "LastUpdate": 1795910400,
+    "DownloadLinkInstall": "https://junegob.eu/submarines/dalamud/latest.zip",
+    "DownloadLinkUpdate": "https://junegob.eu/submarines/dalamud/latest.zip",
+    "LastUpdate": 1795975254,
     "DownloadCount": 0,
     "IsHide": false,
     "IsTestingExclusive": false
