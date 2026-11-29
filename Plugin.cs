@@ -34,6 +34,7 @@ public sealed class Plugin : IDalamudPlugin
     private DateTime _nextWorkshopCheck = DateTime.MinValue;
     private string? _lastWorkshopSignature;
     private bool _workshopUnavailable;
+    private int _extraChecks;
     private string? _lastSentSignature;
     private int _reportInFlight;
 
@@ -97,6 +98,7 @@ public sealed class Plugin : IDalamudPlugin
         _clientState.Login += OnLogin;
         _clientState.Logout += OnLogout;
         framework.Update += OnFrameworkUpdate;
+        _addonLifecycle.RegisterListener(AddonEvent.PostOpen, OnAddonEvent);
         _addonLifecycle.RegisterListener(AddonEvent.PostClose, OnAddonEvent);
     }
 
@@ -105,6 +107,7 @@ public sealed class Plugin : IDalamudPlugin
         _clientState.Login -= OnLogin;
         _clientState.Logout -= OnLogout;
         _framework?.Update -= OnFrameworkUpdate;
+        _addonLifecycle.UnregisterListener(AddonEvent.PostOpen, OnAddonEvent);
         _addonLifecycle.UnregisterListener(AddonEvent.PostClose, OnAddonEvent);
         _commandManager.RemoveHandler(CommandName);
         _pluginInterface.UiBuilder.Draw -= _windowSystem.Draw;
@@ -125,7 +128,7 @@ public sealed class Plugin : IDalamudPlugin
     /// </summary>
     private void OnAddonEvent(AddonEvent type, AddonArgs args)
     {
-        if (type != AddonEvent.PostClose)
+        if (type is not (AddonEvent.PostOpen or AddonEvent.PostClose))
         {
             return;
         }
@@ -135,8 +138,12 @@ public sealed class Plugin : IDalamudPlugin
             return;
         }
 
-        _log.Debug($"Workshop menu closed ({args.AddonName}); checking the fleet now.");
-        _nextWorkshopCheck = DateTime.MinValue;
+        // A dispatch is acknowledged by the server after the menu closes, so checking on
+        // the next frame can read the pre-dispatch state. Schedule a short burst instead:
+        // the first check lands after the round trip, the others cover a slower one.
+        _log.Debug($"Workshop menu {type} ({args.AddonName}); scheduling fleet checks.");
+        _extraChecks = 2;
+        _nextWorkshopCheck = DateTime.UtcNow.AddSeconds(1);
     }
 
     private static bool IsWorkshopAddon(string? name) =>
@@ -221,7 +228,14 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         var settings = CurrentSettings();
-        _nextWorkshopCheck = now.AddSeconds(settings.EffectiveWatcherIntervalSeconds);
+
+        // A menu-triggered burst runs at +1 s, +3 s and +5 s, then falls back to the
+        // normal interval.
+        _nextWorkshopCheck = now.AddSeconds(_extraChecks > 0 ? 2 : settings.EffectiveWatcherIntervalSeconds);
+        if (_extraChecks > 0)
+        {
+            _extraChecks--;
+        }
 
         if (!settings.AutoReportOnChange || !settings.HasBackendConfiguration)
         {
@@ -447,6 +461,7 @@ public sealed class Plugin : IDalamudPlugin
         return _pluginInterface.GetPluginConfig() as Configuration ?? _configuration;
     }
 }
+
 
 
 
