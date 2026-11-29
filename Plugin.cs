@@ -1,3 +1,4 @@
+using System.Text;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
@@ -20,11 +21,16 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Configuration _configuration;
     private readonly IngestClient _ingestClient;
     private readonly ICharacterIdentityProvider _identityProvider;
+    private readonly ISubmarineStateReader _reader;
     private readonly ReportCoordinator _coordinator;
     private readonly WindowSystem _windowSystem = new("SubmarinesDashboard");
     private readonly ConfigWindow _configWindow;
     private readonly MainWindow _mainWindow;
     private readonly CancellationTokenSource _disposeCts = new();
+
+    private DateTime _nextWorkshopCheck = DateTime.MinValue;
+    private string? _lastWorkshopSignature;
+    private int _reportInFlight;
 
     public Plugin(
         IDalamudPluginInterface pluginInterface,
@@ -33,12 +39,14 @@ public sealed class Plugin : IDalamudPlugin
         IPlayerState playerState,
         IChatGui chatGui,
         IDataManager dataManager,
+        IFramework framework,
         IPluginLog log)
     {
         _pluginInterface = pluginInterface;
         _clientState = clientState;
         _commandManager = commandManager;
         _chatGui = chatGui;
+        _framework = framework;
         _log = log;
 
         _configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
@@ -49,11 +57,12 @@ public sealed class Plugin : IDalamudPlugin
 
         _ingestClient = new IngestClient(log: message => _log.Debug(message));
         _identityProvider = new DalamudCharacterIdentityProvider(playerState);
+        _reader = new GameSubmarineStateReader(playerState, dataManager, log);
 
         _coordinator = new ReportCoordinator(
             CurrentSettings,
             _identityProvider,
-            new GameSubmarineStateReader(playerState, dataManager, log),
+            _reader,
             _ingestClient,
             message => _log.Information(message),
             message => _log.Warning(message));
@@ -79,11 +88,15 @@ public sealed class Plugin : IDalamudPlugin
         });
 
         _clientState.Login += OnLogin;
+        _clientState.Logout += OnLogout;
+        framework.Update += OnFrameworkUpdate;
     }
 
     public void Dispose()
     {
         _clientState.Login -= OnLogin;
+        _clientState.Logout -= OnLogout;
+        _framework?.Update -= OnFrameworkUpdate;
         _commandManager.RemoveHandler(CommandName);
         _pluginInterface.UiBuilder.Draw -= _windowSystem.Draw;
         _pluginInterface.UiBuilder.OpenConfigUi -= _configWindow.Toggle;
@@ -93,9 +106,124 @@ public sealed class Plugin : IDalamudPlugin
         _ingestClient.Dispose();
     }
 
+    private IFramework? _framework;
+
     private void OnLogin()
     {
+        _lastWorkshopSignature = null;
         _ = ReportOutcomeAsync("login");
+    }
+
+    private void OnLogout(int type, int code)
+    {
+        _lastWorkshopSignature = null;
+    }
+
+    /// <summary>
+    /// Watches the workshop state and reports whenever it changes — which is what
+    /// "dispatch submarines" looks like from the client's point of view: the slot's
+    /// departure and return timestamps, sectors and stock all move at once.
+    /// Polling is throttled to the configured interval and never blocks the game thread.
+    /// </summary>
+    private void OnFrameworkUpdate(IFramework framework)
+    {
+        var now = DateTime.UtcNow;
+        if (now < _nextWorkshopCheck)
+        {
+            return;
+        }
+
+        var settings = CurrentSettings();
+        _nextWorkshopCheck = now.AddSeconds(settings.EffectiveWatcherIntervalSeconds);
+
+        if (!settings.AutoReportOnChange || !settings.HasBackendConfiguration)
+        {
+            return;
+        }
+
+        if (Volatile.Read(ref _reportInFlight) != 0)
+        {
+            return;
+        }
+
+        var identity = _identityProvider.GetCurrentCharacter();
+        if (identity is null || !settings.IsAllowed(identity.Key))
+        {
+            return;
+        }
+
+        CharacterWorkshopSnapshot? snapshot;
+        try
+        {
+            snapshot = _reader.Read(identity.Key);
+        }
+        catch (Exception ex)
+        {
+            _log.Debug(ex, "Workshop poll failed.");
+            return;
+        }
+
+        if (snapshot is null)
+        {
+            return;
+        }
+
+        var signature = BuildSignature(snapshot);
+        if (string.Equals(signature, _lastWorkshopSignature, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _lastWorkshopSignature = signature;
+        _log.Debug("Workshop state changed; sending a report.");
+        _ = ReportOnChangeAsync();
+    }
+
+    private static string BuildSignature(CharacterWorkshopSnapshot snapshot)
+    {
+        var builder = new StringBuilder(256);
+
+        foreach (var submarine in snapshot.Submarines)
+        {
+            builder
+                .Append(submarine.Slot).Append(':')
+                .Append(submarine.Name).Append(':')
+                .Append(submarine.Rank).Append(':')
+                .Append(submarine.DepartedAt?.ToUnixTimeSeconds()).Append(':')
+                .Append(submarine.ReturnAt?.ToUnixTimeSeconds()).Append(':')
+                .Append(submarine.CeruleumTanks).Append(':')
+                .Append(submarine.RepairKits).Append(':');
+
+            if (submarine.Sectors is not null)
+            {
+                builder.Append(string.Join(',', submarine.Sectors));
+            }
+
+            builder.Append('|');
+        }
+
+        return builder.ToString();
+    }
+
+    private async Task ReportOnChangeAsync()
+    {
+        if (Interlocked.Exchange(ref _reportInFlight, 1) == 1)
+        {
+            return;
+        }
+
+        try
+        {
+            var outcome = await RunReportAsync("change").ConfigureAwait(false);
+            if (outcome is not null && outcome.Status != ReportStatus.Sent)
+            {
+                _log.Debug($"Automatic report (change): {outcome.Message}");
+            }
+        }
+        finally
+        {
+            Volatile.Write(ref _reportInFlight, 0);
+        }
     }
 
     private async Task ReportOutcomeAsync(string trigger)
@@ -193,7 +321,7 @@ public sealed class Plugin : IDalamudPlugin
 
         if (!settings.HasBackendConfiguration)
         {
-            _chatGui.Print(ChatPrefix + "Backend URL or token is missing. Edit " + _pluginInterface.ConfigFile.Name + " and reload the plugin.", CommandName);
+            _chatGui.Print(ChatPrefix + "Backend URL or token is missing. Open " + CommandName + " config.", CommandName);
         }
     }
 

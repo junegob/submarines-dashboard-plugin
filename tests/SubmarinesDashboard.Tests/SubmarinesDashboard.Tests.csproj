@@ -22,6 +22,7 @@
     <Compile Include="..\..\PayloadBuilder.cs" Link="Linked\PayloadBuilder.cs" />
     <Compile Include="..\..\IngestClient.cs" Link="Linked\IngestClient.cs" />
     <Compile Include="..\..\ReportCoordinator.cs" Link="Linked\ReportCoordinator.cs" />
+    <Compile Include="..\..\SectorCode.cs" Link="Linked\SectorCode.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -39,3 +40,4 @@
     </PackageReference>
   </ItemGroup>
 </Project>
+

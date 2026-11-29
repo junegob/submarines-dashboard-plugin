@@ -52,7 +52,7 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
         var company = InfoProxyFreeCompany.Instance();
         if (company == null || company->Id == 0)
         {
-            _log.Debug("No free company on this character.");
+            _log.Verbose("No free company on this character.");
             return null;
         }
 
@@ -60,7 +60,7 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
         var workshop = housing == null ? null : housing->WorkshopTerritory;
         if (workshop == null)
         {
-            _log.Debug("Workshop territory is not loaded; open the workshop once this session.");
+            _log.Verbose("Workshop territory is not loaded; open the workshop once this session.");
             return null;
         }
 
@@ -106,7 +106,7 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
 
         if (read.Count == 0)
         {
-            _log.Debug("Workshop has no launched submarines yet.");
+            _log.Verbose("Workshop has no launched submarines yet.");
             return null;
         }
 
@@ -125,8 +125,7 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
         }
 
         var row = sheet.GetRow(rowId);
-        var destination = row.Destination.ExtractText();
-        return string.IsNullOrWhiteSpace(destination) ? rowId.ToString() : destination;
+        return SectorCode.FromDestination(row.Destination.ExtractText(), rowId);
     }
 
     private string WorldName(uint worldId)
@@ -186,4 +185,6 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
         return (tanks, kits);
     }
 }
+
+
 

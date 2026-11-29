@@ -18,6 +18,8 @@ public sealed class ConfigWindow : Window
     private string _baseUrl;
     private string _ingestToken;
     private int _timeoutSeconds;
+    private bool _autoReportOnChange;
+    private int _watcherIntervalSeconds;
     private string _status = string.Empty;
 
     public ConfigWindow(
@@ -30,12 +32,14 @@ public sealed class ConfigWindow : Window
         _pluginInterface = pluginInterface;
         _identityProvider = identityProvider;
 
-        Size = new Vector2(560, 340);
+        Size = new Vector2(580, 400);
         SizeCondition = ImGuiCond.FirstUseEver;
 
         _baseUrl = configuration.BaseUrl;
         _ingestToken = configuration.IngestToken;
         _timeoutSeconds = configuration.EffectiveTimeoutSeconds;
+        _autoReportOnChange = configuration.AutoReportOnChange;
+        _watcherIntervalSeconds = configuration.EffectiveWatcherIntervalSeconds;
     }
 
     public override void Draw()
@@ -49,6 +53,10 @@ public sealed class ConfigWindow : Window
 
         ImGui.SetNextItemWidth(120);
         ImGui.SliderInt("Timeout (s)", ref _timeoutSeconds, 5, 120);
+
+        ImGui.Checkbox("Report when the fleet changes", ref _autoReportOnChange);
+        ImGui.SetNextItemWidth(120);
+        ImGui.SliderInt("Poll interval (s)", ref _watcherIntervalSeconds, 5, 120);
 
         ImGui.Separator();
         ImGui.TextUnformatted("Allowed characters (opt-in)");
@@ -92,6 +100,8 @@ public sealed class ConfigWindow : Window
             _configuration.BaseUrl = _baseUrl.Trim();
             _configuration.IngestToken = _ingestToken.Trim();
             _configuration.TimeoutSeconds = _timeoutSeconds;
+            _configuration.AutoReportOnChange = _autoReportOnChange;
+            _configuration.WatcherIntervalSeconds = _watcherIntervalSeconds;
             _pluginInterface.SavePluginConfig(_configuration);
             _status = "Saved.";
         }
@@ -109,4 +119,5 @@ public sealed class ConfigWindow : Window
         }
     }
 }
+
 

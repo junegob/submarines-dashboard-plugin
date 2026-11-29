@@ -13,6 +13,9 @@ using ingest contract **v1** (`POST {baseUrl}/api/v1/ingest`).
 
 - Registers `/sdispatch`, which sends a report for the current character.
 - Hooks `IClientState.Login` and attempts a report automatically after login.
+- Polls the workshop while the client is running and reports whenever the fleet state
+  changes, which covers dispatching and collecting submarines. Polling is throttled
+  (default 15 s), main-thread only, and sends nothing unless the character is opted in.
 - Builds a v1 payload from a fresh workshop snapshot and posts it with
   `Authorization: Bearer <token>`.
 - Retries transient failures (network errors, timeouts, HTTP 408/429/5xx) up to three
@@ -212,7 +215,7 @@ Current result: **33 passed, 0 failed**.
 | Four workshop slots | `HousingManager.Instance()->WorkshopTerritory->Submersible.Data` |
 | Name, rank | `HousingWorkshopSubmersibleSubData.Name`, `.RankId` |
 | Voyage timers | `.RegisterTime`, `.ReturnTime` (unix seconds; both or neither) |
-| Sectors | `.CurrentExplorationPoints` bytes, resolved through the `SubmarineExploration` sheet |
+| Sectors | `.CurrentExplorationPoints` bytes → `SubmarineExploration` destination → the short code in parentheses (e.g. `J`), falling back to the row id |
 | Tanks and kits | items 10155 and 10373 counted in the four player bags |
 
 Compile-time verification only. The following need a live client:
@@ -240,8 +243,8 @@ Both windows satisfy Dalamud's plugin validation; there is no separate settings 
 
 - **`routeLabel` capture.** The field is supported by the DTO and sent when set, but there is
   no in-game source for it yet.
-- **Automatic scheduling.** No periodic timer, no zone-change trigger, no report queue, no
-  retry across game sessions, no offline persistence.
+- **Scheduled/queued reporting.** The change watcher only runs while the game is open; there
+  is no report queue, no retry across game sessions and no offline persistence.
 - **History/backfill.** Only the current state is reported.
 - **Telemetry.** None. The only network destination is the configured backend.
 
@@ -256,5 +259,7 @@ Both windows satisfy Dalamud's plugin validation; there is no separate settings 
 - Not verified: behaviour inside a running game client (no game client was used), including
   whether the character identity provider returns the expected values at login, and the
   actual workshop-reading implementation, which does not exist yet.
+
+
 
 

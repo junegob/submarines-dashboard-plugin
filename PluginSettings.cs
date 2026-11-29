@@ -23,6 +23,15 @@ public class PluginSettings
     public int TimeoutSeconds { get; set; } = 15;
 
     /// <summary>
+    /// Report automatically whenever the workshop state changes, which is what
+    /// dispatching or collecting submarines looks like to the client.
+    /// </summary>
+    public bool AutoReportOnChange { get; set; } = true;
+
+    /// <summary>How often the workshop is polled for changes, in seconds.</summary>
+    public int WatcherIntervalSeconds { get; set; } = 15;
+
+    /// <summary>
     /// Explicit per-character opt-in allowlist. Empty by default, which means every
     /// character is opted out and no HTTP request is made.
     /// </summary>
@@ -54,4 +63,7 @@ public class PluginSettings
         !string.IsNullOrWhiteSpace(BaseUrl) && !string.IsNullOrWhiteSpace(IngestToken);
 
     public int EffectiveTimeoutSeconds => Math.Clamp(TimeoutSeconds, 5, 120);
+
+    public int EffectiveWatcherIntervalSeconds => Math.Clamp(WatcherIntervalSeconds, 5, 120);
 }
+
