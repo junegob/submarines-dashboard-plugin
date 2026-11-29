@@ -27,6 +27,7 @@ public sealed class Plugin : IDalamudPlugin
         ICommandManager commandManager,
         IPlayerState playerState,
         IChatGui chatGui,
+        IDataManager dataManager,
         IPluginLog log)
     {
         _pluginInterface = pluginInterface;
@@ -47,7 +48,7 @@ public sealed class Plugin : IDalamudPlugin
         _coordinator = new ReportCoordinator(
             CurrentSettings,
             _identityProvider,
-            new StubSubmarineStateReader(message => _log.Warning(message)),
+            new GameSubmarineStateReader(playerState, dataManager, log),
             _ingestClient,
             message => _log.Information(message),
             message => _log.Warning(message));
@@ -176,3 +177,4 @@ public sealed class Plugin : IDalamudPlugin
         return _pluginInterface.GetPluginConfig() as Configuration ?? _configuration;
     }
 }
+

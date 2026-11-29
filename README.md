@@ -4,9 +4,10 @@ Dalamud plugin that reports a character's free company submarine fleet to a
 [Submarines Dashboard](https://github.com/junegob/submarines-dashboard-plugin) backend,
 using ingest contract **v1** (`POST {baseUrl}/api/v1/ingest`).
 
-> **Status: scaffold.** The HTTP, contract and opt-in layers are implemented and tested.
-> **Reading the workshop state from the game is not implemented yet** — see
-> [Not implemented](#not-implemented). Until it is, the plugin sends nothing.
+> **Status: functional, pending in-game verification.** The HTTP, contract, opt-in and
+> workshop-reading layers are implemented and tested; the reader compiles against Dalamud
+> API 15 but has not run inside a live client yet. See
+> [Game-state reading](#game-state-reading).
 
 ## What it does
 
@@ -195,14 +196,31 @@ Dalamud installation. It covers:
 
 Current result: **33 passed, 0 failed**.
 
+## Game-state reading
+
+`GameSubmarineStateReader` reads, in one pass per report:
+
+| Value | Source |
+| --- | --- |
+| FC name and id | `InfoProxyFreeCompany.Instance()` |
+| Four workshop slots | `HousingManager.Instance()->WorkshopTerritory->Submersible.Data` |
+| Name, rank | `HousingWorkshopSubmersibleSubData.Name`, `.RankId` |
+| Voyage timers | `.RegisterTime`, `.ReturnTime` (unix seconds; both or neither) |
+| Sectors | `.CurrentExplorationPoints` bytes, resolved through the `SubmarineExploration` sheet |
+| Tanks and kits | items 10155 and 10373 counted in the four player bags |
+
+Compile-time verification only. The following need a live client:
+
+- whether `WorkshopTerritory` is populated outside the workshop zone (if not, the report
+  fails and logs a debug line, which is the safe outcome);
+- whether the exploration bytes are sheet row ids on the current patch;
+- whether tanks and kits should be counted from the player bags or the FC chest. The
+  current choice matches the stated "in the character" requirement.
+
+`StubSubmarineStateReader` remains in the repo, used by unit tests and as a reference.
+
 ## Not implemented
 
-- **Game-state reading.** `StubSubmarineStateReader` always returns `null` and logs a
-  warning. Nothing reads the workshop slots, submarine names/ranks, sector lists, voyage
-  timers, or ceruleum tank / repair kit counts from the client. The required reading is
-  documented in `SubmarineStateReader.cs`; no Dalamud/FFXIVClientStructs structure names
-  are assumed because they could not be verified. Consequence: `/sdispatch` and the login
-  hook currently never make an ingest request.
 - **Configuration UI.** Settings, including the token and allowlist, are edited by hand in
   the plugin config JSON.
 - **`routeLabel` capture.** The field is supported by the DTO and sent when set, but there is
@@ -223,3 +241,4 @@ Current result: **33 passed, 0 failed**.
 - Not verified: behaviour inside a running game client (no game client was used), including
   whether the character identity provider returns the expected values at login, and the
   actual workshop-reading implementation, which does not exist yet.
+
