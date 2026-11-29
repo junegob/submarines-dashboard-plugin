@@ -97,7 +97,6 @@ public sealed class Plugin : IDalamudPlugin
         _clientState.Login += OnLogin;
         _clientState.Logout += OnLogout;
         framework.Update += OnFrameworkUpdate;
-        _addonLifecycle.RegisterListener(AddonEvent.PostOpen, OnAddonEvent);
         _addonLifecycle.RegisterListener(AddonEvent.PostClose, OnAddonEvent);
     }
 
@@ -106,7 +105,6 @@ public sealed class Plugin : IDalamudPlugin
         _clientState.Login -= OnLogin;
         _clientState.Logout -= OnLogout;
         _framework?.Update -= OnFrameworkUpdate;
-        _addonLifecycle.UnregisterListener(AddonEvent.PostOpen, OnAddonEvent);
         _addonLifecycle.UnregisterListener(AddonEvent.PostClose, OnAddonEvent);
         _commandManager.RemoveHandler(CommandName);
         _pluginInterface.UiBuilder.Draw -= _windowSystem.Draw;
@@ -120,13 +118,29 @@ public sealed class Plugin : IDalamudPlugin
     private IFramework? _framework;
 
     /// <summary>
-    /// Temporary diagnostic: logs addon open/close names so the submarine interface can be
-    /// identified exactly instead of guessed.
+    /// The workshop uses the generic SelectString menu for the voyage control panel and the
+    /// submersible list, so closing it is the moment a dispatch has just been committed.
+    /// Rather than reading during teardown, bring the next state check forward to the next
+    /// frame: the client is alive and the data is valid.
     /// </summary>
     private void OnAddonEvent(AddonEvent type, AddonArgs args)
     {
-        _log.Information($"[addon] {type} {args.AddonName}");
+        if (type != AddonEvent.PostClose)
+        {
+            return;
+        }
+
+        if (!IsWorkshopAddon(args.AddonName))
+        {
+            return;
+        }
+
+        _log.Debug($"Workshop menu closed ({args.AddonName}); checking the fleet now.");
+        _nextWorkshopCheck = DateTime.MinValue;
     }
+
+    private static bool IsWorkshopAddon(string? name) =>
+        name is "SelectString" or "AirShipExploration" or "AirShipExplorationResult";
 
     private void OnLogin()
     {
@@ -433,6 +447,7 @@ public sealed class Plugin : IDalamudPlugin
         return _pluginInterface.GetPluginConfig() as Configuration ?? _configuration;
     }
 }
+
 
 
 
