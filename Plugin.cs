@@ -1,4 +1,6 @@
 using System.Text;
+using Dalamud.Game.Addon.Lifecycle;
+using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
@@ -18,6 +20,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ICommandManager _commandManager;
     private readonly IChatGui _chatGui;
     private readonly IPluginLog _log;
+    private readonly IAddonLifecycle _addonLifecycle;
     private readonly Configuration _configuration;
     private readonly IngestClient _ingestClient;
     private readonly ICharacterIdentityProvider _identityProvider;
@@ -42,6 +45,7 @@ public sealed class Plugin : IDalamudPlugin
         IChatGui chatGui,
         IDataManager dataManager,
         IFramework framework,
+        IAddonLifecycle addonLifecycle,
         IPluginLog log)
     {
         _pluginInterface = pluginInterface;
@@ -50,6 +54,7 @@ public sealed class Plugin : IDalamudPlugin
         _chatGui = chatGui;
         _framework = framework;
         _log = log;
+        _addonLifecycle = addonLifecycle;
 
         _configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
@@ -92,6 +97,8 @@ public sealed class Plugin : IDalamudPlugin
         _clientState.Login += OnLogin;
         _clientState.Logout += OnLogout;
         framework.Update += OnFrameworkUpdate;
+        _addonLifecycle.RegisterListener(AddonEvent.PostOpen, OnAddonEvent);
+        _addonLifecycle.RegisterListener(AddonEvent.PostClose, OnAddonEvent);
     }
 
     public void Dispose()
@@ -99,6 +106,8 @@ public sealed class Plugin : IDalamudPlugin
         _clientState.Login -= OnLogin;
         _clientState.Logout -= OnLogout;
         _framework?.Update -= OnFrameworkUpdate;
+        _addonLifecycle.UnregisterListener(AddonEvent.PostOpen, OnAddonEvent);
+        _addonLifecycle.UnregisterListener(AddonEvent.PostClose, OnAddonEvent);
         _commandManager.RemoveHandler(CommandName);
         _pluginInterface.UiBuilder.Draw -= _windowSystem.Draw;
         _pluginInterface.UiBuilder.OpenConfigUi -= _configWindow.Toggle;
@@ -109,6 +118,15 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     private IFramework? _framework;
+
+    /// <summary>
+    /// Temporary diagnostic: logs addon open/close names so the submarine interface can be
+    /// identified exactly instead of guessed.
+    /// </summary>
+    private void OnAddonEvent(AddonEvent type, AddonArgs args)
+    {
+        _log.Information($"[addon] {type} {args.AddonName}");
+    }
 
     private void OnLogin()
     {
@@ -415,6 +433,10 @@ public sealed class Plugin : IDalamudPlugin
         return _pluginInterface.GetPluginConfig() as Configuration ?? _configuration;
     }
 }
+
+
+
+
 
 
 
