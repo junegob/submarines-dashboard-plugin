@@ -11,9 +11,9 @@ public sealed class ReportCoordinatorTests
         new(new CharacterKey(2, "Tide Watcher"), "Tide Watcher", "Ragnarok");
 
     private static CharacterWorkshopSnapshot SnapshotFor(CharacterIdentity identity) =>
-        new("Crimson Fleet", identity.WorldName, identity.CharacterName,
+        new("Crimson Fleet", identity.WorldName, identity.CharacterName, 10, 2,
         [
-            new SubmarineSnapshot(1, "Nautilus", 10, null, null, 10, 2, null, null),
+            new SubmarineSnapshot(1, "Nautilus", 10, null, null, null, null),
         ]);
 
     private static PluginSettings AllowedSettings(CharacterIdentity identity) => new()
@@ -198,3 +198,5 @@ public sealed class ReportCoordinatorTests
         }
     }
 }
+
+

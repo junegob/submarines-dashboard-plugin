@@ -30,6 +30,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private DateTime _nextWorkshopCheck = DateTime.MinValue;
     private string? _lastWorkshopSignature;
+    private bool _workshopUnavailable;
     private int _reportInFlight;
 
     public Plugin(
@@ -111,6 +112,7 @@ public sealed class Plugin : IDalamudPlugin
     private void OnLogin()
     {
         _lastWorkshopSignature = null;
+        _workshopUnavailable = false;
         _ = ReportOutcomeAsync("login");
     }
 
@@ -165,7 +167,17 @@ public sealed class Plugin : IDalamudPlugin
 
         if (snapshot is null)
         {
+            _workshopUnavailable = true;
             return;
+        }
+
+        // The workshop only loads once the client has seen it. When it becomes readable
+        // again (login, zone change, reopening the interface) report even if the fleet
+        // is unchanged, because the previous send may have failed while it was null.
+        if (_workshopUnavailable)
+        {
+            _workshopUnavailable = false;
+            _lastWorkshopSignature = null;
         }
 
         var signature = BuildSignature(snapshot);
@@ -182,6 +194,7 @@ public sealed class Plugin : IDalamudPlugin
     private static string BuildSignature(CharacterWorkshopSnapshot snapshot)
     {
         var builder = new StringBuilder(256);
+        builder.Append(snapshot.CeruleumTanks).Append(':').Append(snapshot.RepairKits).Append('|');
 
         foreach (var submarine in snapshot.Submarines)
         {
@@ -190,9 +203,7 @@ public sealed class Plugin : IDalamudPlugin
                 .Append(submarine.Name).Append(':')
                 .Append(submarine.Rank).Append(':')
                 .Append(submarine.DepartedAt?.ToUnixTimeSeconds()).Append(':')
-                .Append(submarine.ReturnAt?.ToUnixTimeSeconds()).Append(':')
-                .Append(submarine.CeruleumTanks).Append(':')
-                .Append(submarine.RepairKits).Append(':');
+                .Append(submarine.ReturnAt?.ToUnixTimeSeconds()).Append(':');
 
             if (submarine.Sectors is not null)
             {
@@ -339,6 +350,8 @@ public sealed class Plugin : IDalamudPlugin
         return _pluginInterface.GetPluginConfig() as Configuration ?? _configuration;
     }
 }
+
+
 
 
 

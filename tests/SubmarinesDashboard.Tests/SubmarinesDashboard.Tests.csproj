@@ -26,8 +26,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\fixtures\ingest\v1\*.json"
-          Link="fixtures\ingest\v1\%(Filename)%(Extension)"
+    <None Include="..\..\fixtures\ingest\v2\*.json"
+          Link="fixtures\ingest\v2\%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -40,4 +40,5 @@
     </PackageReference>
   </ItemGroup>
 </Project>
+
 

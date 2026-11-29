@@ -16,6 +16,7 @@ public sealed class IngestClientTests
                 BatchId = "batch-1",
                 CapturedAt = DateTimeOffset.UnixEpoch,
                 Fc = new IngestFreeCompany { Name = "Crimson Fleet", World = "Ragnarok", Character = "Aether Sailor" },
+                Stock = new IngestStock { CeruleumTanks = 1, RepairKits = 2 },
                 Submarines =
                 [
                     new IngestSubmarine
@@ -23,8 +24,6 @@ public sealed class IngestClientTests
                         Slot = 1,
                         Name = "Nautilus",
                         Rank = 10,
-                        CeruleumTanks = 1,
-                        RepairKits = 2,
                     },
                 ],
             },
@@ -152,3 +151,5 @@ public sealed class IngestClientTests
         }
     }
 }
+
+

@@ -41,6 +41,16 @@ public static partial class PayloadBuilder
         var world = RequireText(snapshot.WorldName, "fc.world", issues);
         var character = RequireText(snapshot.CharacterName, "fc.character", issues);
 
+        if (snapshot.CeruleumTanks is < 0 or > MaxCount)
+        {
+            issues.Add($"stock.ceruleumTanks must be between 0 and {MaxCount}");
+        }
+
+        if (snapshot.RepairKits is < 0 or > MaxCount)
+        {
+            issues.Add($"stock.repairKits must be between 0 and {MaxCount}");
+        }
+
         var submarines = snapshot.Submarines ?? Array.Empty<SubmarineSnapshot>();
         var built = new List<IngestSubmarine>(submarines.Count);
         var seenSlots = new HashSet<int>();
@@ -70,15 +80,6 @@ public static partial class PayloadBuilder
                 issues.Add($"{prefix}.rank must be between 0 and {MaxRank}");
             }
 
-            if (submarine.CeruleumTanks is < 0 or > MaxCount)
-            {
-                issues.Add($"{prefix}.ceruleumTanks must be between 0 and {MaxCount}");
-            }
-
-            if (submarine.RepairKits is < 0 or > MaxCount)
-            {
-                issues.Add($"{prefix}.repairKits must be between 0 and {MaxCount}");
-            }
 
             IReadOnlyList<string>? sectors = null;
             if (submarine.Sectors is { } providedSectors)
@@ -128,8 +129,6 @@ public static partial class PayloadBuilder
                 Rank = submarine.Rank,
                 Sectors = sectors,
                 RouteLabel = routeLabel,
-                CeruleumTanks = submarine.CeruleumTanks,
-                RepairKits = submarine.RepairKits,
                 DepartedAt = submarine.DepartedAt,
                 ReturnAt = submarine.ReturnAt,
             });
@@ -149,6 +148,11 @@ public static partial class PayloadBuilder
                 Name = fcName,
                 World = world,
                 Character = character,
+            },
+            Stock = new IngestStock
+            {
+                CeruleumTanks = snapshot.CeruleumTanks,
+                RepairKits = snapshot.RepairKits,
             },
             Submarines = built,
         };
@@ -180,3 +184,4 @@ public static partial class PayloadBuilder
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 }
+

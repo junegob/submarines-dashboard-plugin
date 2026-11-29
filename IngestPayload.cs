@@ -20,6 +20,10 @@ public sealed class IngestPayload
     [JsonPropertyName("fc")]
     public required IngestFreeCompany Fc { get; init; }
 
+    /// <summary>One stock pool for the character, shared by every submarine.</summary>
+    [JsonPropertyName("stock")]
+    public required IngestStock Stock { get; init; }
+
     [JsonPropertyName("submarines")]
     public required IReadOnlyList<IngestSubmarine> Submarines { get; init; }
 }
@@ -34,6 +38,15 @@ public sealed class IngestFreeCompany
 
     [JsonPropertyName("character")]
     public required string Character { get; init; }
+}
+
+public sealed class IngestStock
+{
+    [JsonPropertyName("ceruleumTanks")]
+    public required int CeruleumTanks { get; init; }
+
+    [JsonPropertyName("repairKits")]
+    public required int RepairKits { get; init; }
 }
 
 public sealed class IngestSubmarine
@@ -55,11 +68,6 @@ public sealed class IngestSubmarine
     [JsonPropertyName("routeLabel")]
     public string? RouteLabel { get; init; }
 
-    [JsonPropertyName("ceruleumTanks")]
-    public required int CeruleumTanks { get; init; }
-
-    [JsonPropertyName("repairKits")]
-    public required int RepairKits { get; init; }
 
     /// <summary>Always present together with <see cref="ReturnAt"/>.</summary>
     [JsonPropertyName("departedAt")]
@@ -115,3 +123,5 @@ public sealed class UtcDateTimeOffsetConverter : JsonConverter<DateTimeOffset>
         writer.WriteStringValue(value.ToUniversalTime().ToString(Format, CultureInfo.InvariantCulture));
     }
 }
+
+

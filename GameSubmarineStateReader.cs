@@ -99,8 +99,6 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
                 slot.RankId,
                 points.Count > 0 ? points : null,
                 null,
-                tanks,
-                kits,
                 deployed ? DateTimeOffset.FromUnixTimeSeconds(slot.RegisterTime) : null,
                 deployed ? DateTimeOffset.FromUnixTimeSeconds(slot.ReturnTime) : null));
         }
@@ -115,6 +113,8 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
             company->Name.ToString(),
             WorldName(character.WorldId),
             character.Name,
+            tanks,
+            kits,
             read);
     }
 
@@ -201,6 +201,7 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
         return (tanks, kits);
     }
 }
+
 
 
 

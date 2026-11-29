@@ -11,7 +11,7 @@ public sealed class PayloadContractTests
     [InlineData("minimal.json")]
     public void Fixtures_round_trip_without_losing_fields(string fixture)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "ingest", "v1", fixture);
+        var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "ingest", "v2", fixture);
         var original = JsonNode.Parse(File.ReadAllText(path));
 
         var payload = JsonSerializer.Deserialize<IngestPayload>(File.ReadAllText(path), IngestJson.Options);
@@ -31,6 +31,7 @@ public sealed class PayloadContractTests
             BatchId = "b1",
             CapturedAt = DateTimeOffset.UnixEpoch,
             Fc = new IngestFreeCompany { Name = "FC", World = "Ragnarok", Character = "Sailor" },
+            Stock = new IngestStock { CeruleumTanks = 0, RepairKits = 0 },
             Submarines =
             [
                 new IngestSubmarine
@@ -38,8 +39,6 @@ public sealed class PayloadContractTests
                     Slot = 1,
                     Name = "Nautilus",
                     Rank = 10,
-                    CeruleumTanks = 0,
-                    RepairKits = 0,
                 },
             ],
         };
@@ -54,8 +53,9 @@ public sealed class PayloadContractTests
         Assert.False(sub.TryGetProperty("departedAt", out _));
         Assert.False(sub.TryGetProperty("returnAt", out _));
 
-        Assert.True(sub.TryGetProperty("ceruleumTanks", out _));
-        Assert.True(sub.TryGetProperty("repairKits", out _));
+        Assert.False(sub.TryGetProperty("ceruleumTanks", out _));
+        Assert.False(sub.TryGetProperty("repairKits", out _));
+        Assert.True(root.GetProperty("stock").TryGetProperty("ceruleumTanks", out _));
     }
 
     [Fact]
@@ -66,6 +66,7 @@ public sealed class PayloadContractTests
             BatchId = "b1",
             CapturedAt = new DateTimeOffset(2026, 11, 29, 11, 0, 0, TimeSpan.FromHours(1)),
             Fc = new IngestFreeCompany { Name = "FC", World = "Ragnarok", Character = "Sailor" },
+            Stock = new IngestStock { CeruleumTanks = 0, RepairKits = 0 },
             Submarines =
             [
                 new IngestSubmarine
@@ -73,8 +74,6 @@ public sealed class PayloadContractTests
                     Slot = 1,
                     Name = "Nautilus",
                     Rank = 10,
-                    CeruleumTanks = 1,
-                    RepairKits = 2,
                 },
             ],
         };
@@ -93,6 +92,7 @@ public sealed class PayloadContractTests
             BatchId = "b1",
             CapturedAt = DateTimeOffset.UnixEpoch,
             Fc = new IngestFreeCompany { Name = "FC", World = "Ragnarok", Character = "Sailor" },
+            Stock = new IngestStock { CeruleumTanks = 0, RepairKits = 0 },
             Submarines =
             [
                 new IngestSubmarine
@@ -102,8 +102,6 @@ public sealed class PayloadContractTests
                     Rank = 10,
                     Sectors = ["A-1"],
                     RouteLabel = "loop",
-                    CeruleumTanks = 1,
-                    RepairKits = 2,
                     DepartedAt = DateTimeOffset.UnixEpoch,
                     ReturnAt = DateTimeOffset.UnixEpoch.AddHours(1),
                 },
@@ -115,14 +113,16 @@ public sealed class PayloadContractTests
         var root = document.RootElement;
 
         var names = root.EnumerateObject().Select(p => p.Name).ToArray();
-        Assert.Equal(["batchId", "capturedAt", "fc", "submarines"], names);
+        Assert.Equal(["batchId", "capturedAt", "fc", "stock", "submarines"], names);
 
         var fc = root.GetProperty("fc");
         Assert.Equal(["name", "world", "character"], fc.EnumerateObject().Select(p => p.Name).ToArray());
 
         var sub = root.GetProperty("submarines")[0];
         Assert.Equal(
-            ["slot", "name", "rank", "sectors", "routeLabel", "ceruleumTanks", "repairKits", "departedAt", "returnAt"],
+            ["slot", "name", "rank", "sectors", "routeLabel", "departedAt", "returnAt"],
             sub.EnumerateObject().Select(p => p.Name).ToArray());
     }
 }
+
+

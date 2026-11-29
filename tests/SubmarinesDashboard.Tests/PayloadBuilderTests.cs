@@ -7,7 +7,7 @@ public sealed class PayloadBuilderTests
     private static readonly DateTimeOffset CapturedAt = new(2026, 11, 29, 10, 0, 0, TimeSpan.Zero);
 
     private static CharacterWorkshopSnapshot Snapshot(params SubmarineSnapshot[] submarines) =>
-        new("Crimson Fleet", "Ragnarok", "Aether Sailor", submarines);
+        new("Crimson Fleet", "Ragnarok", "Aether Sailor", 10, 2, submarines);
 
     private static SubmarineSnapshot Sub(
         int slot = 1,
@@ -15,11 +15,9 @@ public sealed class PayloadBuilderTests
         int rank = 10,
         IReadOnlyList<string>? sectors = null,
         string? routeLabel = null,
-        int tanks = 10,
-        int kits = 2,
         DateTimeOffset? departedAt = null,
         DateTimeOffset? returnAt = null) =>
-        new(slot, name, rank, sectors, routeLabel, tanks, kits, departedAt, returnAt);
+        new(slot, name, rank, sectors, routeLabel, departedAt, returnAt);
 
     [Fact]
     public void Builds_a_minimal_payload()
@@ -126,8 +124,11 @@ public sealed class PayloadBuilderTests
     [Fact]
     public void Rejects_negative_stock_and_long_text()
     {
+        var negativeStock = new CharacterWorkshopSnapshot(
+            "Crimson Fleet", "Ragnarok", "Aether Sailor", -1, 2, [Sub()]);
+
         Assert.Throws<PayloadValidationException>(() =>
-            PayloadBuilder.Build("b", CapturedAt, Snapshot(Sub(tanks: -1))));
+            PayloadBuilder.Build("b", CapturedAt, negativeStock));
 
         Assert.Throws<PayloadValidationException>(() =>
             PayloadBuilder.Build("b", CapturedAt, Snapshot(Sub(name: new string('x', 65)))));
@@ -178,3 +179,4 @@ public sealed class PluginSettingsTests
         Assert.True(settings.HasBackendConfiguration);
     }
 }
+

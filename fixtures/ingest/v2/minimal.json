@@ -6,13 +6,15 @@
     "world": "Ragnarok",
     "character": "Tide Watcher"
   },
+  "stock": {
+    "ceruleumTanks": 60,
+    "repairKits": 4
+  },
   "submarines": [
     {
       "slot": 1,
       "name": "Nautilus",
-      "rank": 110,
-      "ceruleumTanks": 60,
-      "repairKits": 4
+      "rank": 110
     }
   ]
 }
