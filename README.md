@@ -156,6 +156,12 @@ A GitHub release with that asset must exist before this install path works. Uplo
 `bin\Release\SubmarinesDashboard\latest.zip` as the release asset, and keep
 `pluginmaster.json` and `SubmarinesDashboard.json` in sync with the assembly version.
 
+> **The repository must be public.** Dalamud fetches `pluginmaster.json` and the release
+> asset without credentials, so a private repository cannot be used as a plugin source.
+> `v0.1.0` is published, but this repository is currently private, so the custom-repository
+> install path does not work until its visibility changes (or the manifest and zip are
+> hosted on a public URL).
+
 ### Manual / dev install
 
 1. Build in Release.
