@@ -1,6 +1,8 @@
 using Dalamud.Game.Command;
+using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
+using SubmarinesDashboard.Windows;
 
 namespace SubmarinesDashboard;
 
@@ -19,6 +21,9 @@ public sealed class Plugin : IDalamudPlugin
     private readonly IngestClient _ingestClient;
     private readonly ICharacterIdentityProvider _identityProvider;
     private readonly ReportCoordinator _coordinator;
+    private readonly WindowSystem _windowSystem = new("SubmarinesDashboard");
+    private readonly ConfigWindow _configWindow;
+    private readonly MainWindow _mainWindow;
     private readonly CancellationTokenSource _disposeCts = new();
 
     public Plugin(
@@ -53,6 +58,20 @@ public sealed class Plugin : IDalamudPlugin
             message => _log.Information(message),
             message => _log.Warning(message));
 
+        _configWindow = new ConfigWindow(_configuration, pluginInterface, _identityProvider);
+        _mainWindow = new MainWindow(
+            CurrentSettings,
+            () => _identityProvider.GetCurrentCharacter(),
+            ReportFromCommandAsync,
+            () => _configWindow.Toggle());
+
+        _windowSystem.AddWindow(_configWindow);
+        _windowSystem.AddWindow(_mainWindow);
+
+        pluginInterface.UiBuilder.Draw += _windowSystem.Draw;
+        pluginInterface.UiBuilder.OpenConfigUi += _configWindow.Toggle;
+        pluginInterface.UiBuilder.OpenMainUi += _mainWindow.Toggle;
+
         _commandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
             HelpMessage = "Report the free company submarine fleet now. Use '/sdispatch whoami' to check opt-in status.",
@@ -66,6 +85,9 @@ public sealed class Plugin : IDalamudPlugin
     {
         _clientState.Login -= OnLogin;
         _commandManager.RemoveHandler(CommandName);
+        _pluginInterface.UiBuilder.Draw -= _windowSystem.Draw;
+        _pluginInterface.UiBuilder.OpenConfigUi -= _configWindow.Toggle;
+        _pluginInterface.UiBuilder.OpenMainUi -= _mainWindow.Toggle;
         _disposeCts.Cancel();
         _disposeCts.Dispose();
         _ingestClient.Dispose();
@@ -113,10 +135,15 @@ public sealed class Plugin : IDalamudPlugin
             case "whoami":
                 PrintWhoAmI();
                 break;
+            case "config":
+            case "settings":
+                _configWindow.Toggle();
+                break;
             case "help":
             case "?":
                 _chatGui.Print(ChatPrefix + CommandName + " - send a report now.", CommandName);
                 _chatGui.Print(ChatPrefix + CommandName + " whoami - show the current character and opt-in status.", CommandName);
+                _chatGui.Print(ChatPrefix + CommandName + " config - open the settings window.", CommandName);
                 _chatGui.Print(ChatPrefix + CommandName + " help - show this help.", CommandName);
                 break;
             default:
@@ -177,4 +204,5 @@ public sealed class Plugin : IDalamudPlugin
         return _pluginInterface.GetPluginConfig() as Configuration ?? _configuration;
     }
 }
+
 

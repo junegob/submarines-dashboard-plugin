@@ -4,9 +4,9 @@ Dalamud plugin that reports a character's free company submarine fleet to a
 [Submarines Dashboard](https://github.com/junegob/submarines-dashboard-plugin) backend,
 using ingest contract **v1** (`POST {baseUrl}/api/v1/ingest`).
 
-> **Status: functional, pending in-game verification.** The HTTP, contract, opt-in and
-> workshop-reading layers are implemented and tested; the reader compiles against Dalamud
-> API 15 but has not run inside a live client yet. See
+> **Status: functional, pending in-game verification.** The HTTP, contract, opt-in,
+> workshop-reading and UI layers are implemented and tested; the reader compiles against
+> Dalamud API 15 but has not run inside a live client yet. See
 > [Game-state reading](#game-state-reading).
 
 ## What it does
@@ -225,10 +225,19 @@ Compile-time verification only. The following need a live client:
 
 `StubSubmarineStateReader` remains in the repo, used by unit tests and as a reference.
 
+## Windows
+
+- **Settings** (`/sdispatch config`, the plugin's settings button, or the config UI callback):
+  backend URL, ingest token, timeout, and the per-character allowlist with an "add current
+  character" button. Saving writes the plugin config immediately.
+- **Status** (main UI callback): shows whether the backend is configured and whether the
+  current character is opted in, with "Report now" and "Settings" buttons.
+
+Both windows satisfy Dalamud's plugin validation; there is no separate settings file to edit.
+
 ## Not implemented
 
-- **Configuration UI.** Settings, including the token and allowlist, are edited by hand in
-  the plugin config JSON.
+
 - **`routeLabel` capture.** The field is supported by the DTO and sent when set, but there is
   no in-game source for it yet.
 - **Automatic scheduling.** No periodic timer, no zone-change trigger, no report queue, no
@@ -247,4 +256,5 @@ Compile-time verification only. The following need a live client:
 - Not verified: behaviour inside a running game client (no game client was used), including
   whether the character identity provider returns the expected values at login, and the
   actual workshop-reading implementation, which does not exist yet.
+
 
