@@ -72,12 +72,13 @@ public sealed class PayloadBuilderTests
     }
 
     [Fact]
-    public void Rejects_unpaired_voyage_timers()
+    public void Accepts_a_return_time_without_a_departure()
     {
-        var error = Assert.Throws<PayloadValidationException>(() =>
-            PayloadBuilder.Build("b", CapturedAt, Snapshot(Sub(departedAt: CapturedAt))));
+        var payload = PayloadBuilder.Build("b", CapturedAt, Snapshot(Sub(returnAt: CapturedAt)));
 
-        Assert.Contains(error.Issues, issue => issue.Contains("provided together", StringComparison.Ordinal));
+        var submarine = Assert.Single(payload.Submarines);
+        Assert.Null(submarine.DepartedAt);
+        Assert.Equal(CapturedAt, submarine.ReturnAt);
     }
 
     [Fact]

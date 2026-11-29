@@ -113,11 +113,7 @@ public static partial class PayloadBuilder
 
             var hasDeparted = submarine.DepartedAt.HasValue;
             var hasReturn = submarine.ReturnAt.HasValue;
-            if (hasDeparted != hasReturn)
-            {
-                issues.Add($"{prefix}.departedAt and {prefix}.returnAt must be provided together");
-            }
-            else if (hasDeparted && hasReturn && submarine.ReturnAt!.Value <= submarine.DepartedAt!.Value)
+            if (hasDeparted && hasReturn && submarine.ReturnAt!.Value <= submarine.DepartedAt!.Value)
             {
                 issues.Add($"{prefix}.returnAt must be after {prefix}.departedAt");
             }

@@ -93,13 +93,17 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
 
             var deployed = slot.RegisterTime != 0 && slot.ReturnTime != 0;
 
+            // The game does not expose when a voyage started, only when it ends.
+            // Reporting RegisterTime here would be the submersible's creation date,
+            // which makes every voyage look years long; the server derives the
+            // departure from the first report carrying this return time instead.
             read.Add(new SubmarineSnapshot(
                 index + 1,
                 DecodeName(slot.Name),
                 slot.RankId,
                 points.Count > 0 ? points : null,
                 null,
-                deployed ? DateTimeOffset.FromUnixTimeSeconds(slot.RegisterTime) : null,
+                null,
                 deployed ? DateTimeOffset.FromUnixTimeSeconds(slot.ReturnTime) : null));
         }
 
