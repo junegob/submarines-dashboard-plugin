@@ -110,7 +110,7 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
         }
 
         return new CharacterWorkshopSnapshot(
-            company->Name.ToString(),
+            DecodeName(company->Name),
             WorldName(character.WorldId),
             character.Name,
             tanks,
@@ -201,6 +201,7 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
         return (tanks, kits);
     }
 }
+
 
 
 
