@@ -1,3 +1,4 @@
+using System.Text;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI.Info;
@@ -94,7 +95,7 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
 
             read.Add(new SubmarineSnapshot(
                 index + 1,
-                slot.Name.ToString(),
+                DecodeName(slot.Name),
                 slot.RankId,
                 points.Count > 0 ? points : null,
                 null,
@@ -126,6 +127,21 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
 
         var row = sheet.GetRow(rowId);
         return SectorCode.FromDestination(row.Destination.ExtractText(), rowId);
+    }
+
+    /// <summary>
+    /// The submarine name is a NUL-padded fixed byte array, not a Utf8String, so it must
+    /// be decoded explicitly. Calling ToString() on the span yields the type name.
+    /// </summary>
+    private static string DecodeName(Span<byte> raw)
+    {
+        var end = raw.IndexOf((byte)0);
+        if (end >= 0)
+        {
+            raw = raw[..end];
+        }
+
+        return raw.IsEmpty ? string.Empty : Encoding.UTF8.GetString(raw).Trim();
     }
 
     private string WorldName(uint worldId)
@@ -185,6 +201,7 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
         return (tanks, kits);
     }
 }
+
 
 
 
