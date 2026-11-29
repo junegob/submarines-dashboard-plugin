@@ -79,6 +79,7 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
             }
 
             var points = new List<string>(MaxSectors);
+            var rowIds = new List<byte>(MaxSectors);
             var exploration = slot.CurrentExplorationPoints;
             for (var i = 0; i < exploration.Length && i < MaxSectors; i++)
             {
@@ -88,6 +89,7 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
                     continue;
                 }
 
+                rowIds.Add(rowId);
                 points.Add(SectorName(sectors, rowId));
             }
 
@@ -95,8 +97,12 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
 
             // The game does not expose when a voyage started, only when it ends.
             // Reporting RegisterTime here would be the submersible's creation date,
-            // which makes every voyage look years long; the server derives the
-            // departure from the first report carrying this return time instead.
+            // which makes every voyage look years long. The route still gives the
+            // duration, so the server can rebuild the start as return minus that.
+            var duration = deployed
+                ? VoyageSeconds(sectors, rowIds, slot.SpeedBase + slot.SpeedBonus)
+                : null;
+
             read.Add(new SubmarineSnapshot(
                 index + 1,
                 DecodeName(slot.Name),
@@ -104,7 +110,8 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
                 points.Count > 0 ? points : null,
                 null,
                 null,
-                deployed ? DateTimeOffset.FromUnixTimeSeconds(slot.ReturnTime) : null));
+                deployed ? DateTimeOffset.FromUnixTimeSeconds(slot.ReturnTime) : null,
+                duration));
         }
 
         if (read.Count == 0)
@@ -132,6 +139,59 @@ public sealed unsafe class GameSubmarineStateReader : ISubmarineStateReader
         var row = sheet.GetRow(rowId);
         return SectorCode.FromDestination(row.Destination.ExtractText(), rowId);
     }
+
+    /// <summary>
+    /// Rebuilds the voyage timer from the route: travel plus survey per sector,
+    /// launched from the map's starting point.
+    /// </summary>
+    private static int? VoyageSeconds(
+        ExcelSheet<SubmarineExploration>? sheet,
+        IReadOnlyList<byte> route,
+        int speed)
+    {
+        if (sheet == null || route.Count == 0 || speed < 1)
+        {
+            return null;
+        }
+
+        var startId = FindStartSector(sheet, route[0]);
+        if (startId is null)
+        {
+            return null;
+        }
+
+        var start = ToSector(sheet.GetRow(startId.Value));
+        var sectors = route.Select(id => ToSector(sheet.GetRow(id))).ToList();
+
+        return VoyageDuration.ComputeSeconds(start, sectors, speed);
+    }
+
+    /// <summary>
+    /// Each map begins at its own starting point; the route sector belongs to the
+    /// nearest starting point at or below it.
+    /// </summary>
+    private static uint? FindStartSector(ExcelSheet<SubmarineExploration> sheet, byte routeId)
+    {
+        uint? best = null;
+
+        foreach (var row in sheet)
+        {
+            if (!row.StartingPoint || row.RowId > routeId)
+            {
+                continue;
+            }
+
+            if (best is null || row.RowId > best)
+            {
+                best = row.RowId;
+            }
+        }
+
+        return best;
+    }
+
+    private static VoyageDuration.Sector ToSector(SubmarineExploration row) =>
+        new(row.X, row.Y, row.Z, row.SurveyDurationmin);
 
     /// <summary>
     /// The submarine name is a NUL-padded fixed byte array, not a Utf8String, so it must

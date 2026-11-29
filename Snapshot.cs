@@ -21,4 +21,5 @@ public sealed record SubmarineSnapshot(
     IReadOnlyList<string>? Sectors,
     string? RouteLabel,
     DateTimeOffset? DepartedAt,
-    DateTimeOffset? ReturnAt);
+    DateTimeOffset? ReturnAt,
+    int? DurationSeconds = null);

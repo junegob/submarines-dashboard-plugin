@@ -16,8 +16,9 @@ public sealed class PayloadBuilderTests
         IReadOnlyList<string>? sectors = null,
         string? routeLabel = null,
         DateTimeOffset? departedAt = null,
-        DateTimeOffset? returnAt = null) =>
-        new(slot, name, rank, sectors, routeLabel, departedAt, returnAt);
+        DateTimeOffset? returnAt = null,
+        int? durationSeconds = null) =>
+        new(slot, name, rank, sectors, routeLabel, departedAt, returnAt, durationSeconds);
 
     [Fact]
     public void Builds_a_minimal_payload()
@@ -69,6 +70,27 @@ public sealed class PayloadBuilderTests
             PayloadBuilder.Build("b", CapturedAt, Snapshot(Sub(slot: 5))));
 
         Assert.Contains(error.Issues, issue => issue.Contains("slot", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Carries_the_route_duration_when_known()
+    {
+        var payload = PayloadBuilder.Build(
+            "b",
+            CapturedAt,
+            Snapshot(Sub(returnAt: CapturedAt.AddHours(20), durationSeconds: 72_000)));
+
+        var submarine = Assert.Single(payload.Submarines);
+        Assert.Equal(72_000, submarine.DurationSeconds);
+    }
+
+    [Fact]
+    public void Rejects_an_out_of_range_duration()
+    {
+        var error = Assert.Throws<PayloadValidationException>(() =>
+            PayloadBuilder.Build("b", CapturedAt, Snapshot(Sub(durationSeconds: 10))));
+
+        Assert.Contains(error.Issues, issue => issue.Contains("durationSeconds", StringComparison.Ordinal));
     }
 
     [Fact]

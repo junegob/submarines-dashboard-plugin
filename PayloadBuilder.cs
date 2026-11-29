@@ -118,6 +118,12 @@ public static partial class PayloadBuilder
                 issues.Add($"{prefix}.returnAt must be after {prefix}.departedAt");
             }
 
+            if (submarine.DurationSeconds is { } duration &&
+                (duration < 60 || duration > VoyageDuration.MaxSeconds))
+            {
+                issues.Add($"{prefix}.durationSeconds must be between 60 and {VoyageDuration.MaxSeconds}");
+            }
+
             built.Add(new IngestSubmarine
             {
                 Slot = submarine.Slot,
@@ -127,6 +133,7 @@ public static partial class PayloadBuilder
                 RouteLabel = routeLabel,
                 DepartedAt = submarine.DepartedAt,
                 ReturnAt = submarine.ReturnAt,
+                DurationSeconds = submarine.DurationSeconds,
             });
         }
 

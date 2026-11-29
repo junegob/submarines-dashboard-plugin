@@ -76,6 +76,13 @@ public sealed class IngestSubmarine
     /// <summary>Always present together with <see cref="DepartedAt"/>.</summary>
     [JsonPropertyName("returnAt")]
     public DateTimeOffset? ReturnAt { get; init; }
+
+    /// <summary>
+    /// Whole voyage in seconds, derived from the route by the plugin. Omitted when
+    /// the route is empty. The server uses it to rebuild a start it did not observe.
+    /// </summary>
+    [JsonPropertyName("durationSeconds")]
+    public int? DurationSeconds { get; init; }
 }
 
 /// <summary>Shared serializer settings for the ingest contract.</summary>
