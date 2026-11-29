@@ -153,6 +153,39 @@ public sealed class ReportCoordinatorTests
         Assert.Empty(transport.Requests);
     }
 
+    [Fact]
+    public async Task Cached_report_sends_when_no_character_is_logged_in()
+    {
+        var settings = AllowedSettings(Aether);
+        var identity = new FakeIdentity(() => null);
+        var reader = new FakeReader(null);
+        var transport = new FakeTransport();
+        var snapshot = SnapshotFor(Aether);
+
+        var outcome = await CreateCoordinator(settings, identity, reader, transport)
+            .ReportCachedAsync("logout", Aether.Key, snapshot, CancellationToken.None);
+
+        Assert.Equal(ReportStatus.Sent, outcome.Status);
+        var request = Assert.Single(transport.Requests);
+        Assert.Equal("Aether Sailor", request.Payload.Fc.Character);
+        Assert.Equal(0, reader.Calls);
+    }
+
+    [Fact]
+    public async Task Cached_report_still_respects_the_allowlist()
+    {
+        var settings = AllowedSettings(Tide);
+        var identity = new FakeIdentity(() => null);
+        var reader = new FakeReader(null);
+        var transport = new FakeTransport();
+
+        var outcome = await CreateCoordinator(settings, identity, reader, transport)
+            .ReportCachedAsync("logout", Aether.Key, SnapshotFor(Aether), CancellationToken.None);
+
+        Assert.Equal(ReportStatus.Skipped, outcome.Status);
+        Assert.Empty(transport.Requests);
+    }
+
     private sealed class FakeIdentity : ICharacterIdentityProvider
     {
         private readonly Func<CharacterIdentity?> _current;
@@ -198,5 +231,6 @@ public sealed class ReportCoordinatorTests
         }
     }
 }
+
 
 

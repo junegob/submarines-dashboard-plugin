@@ -16,6 +16,9 @@ using ingest contract **v1** (`POST {baseUrl}/api/v1/ingest`).
 - Polls the workshop while the client is running and reports whenever the fleet state
   changes, which covers dispatching and collecting submarines. Polling is throttled
   (default 15 s), main-thread only, and sends nothing unless the character is opted in.
+- Caches the last snapshot it could read and, on logout, sends it if it differs from what
+  the server already has. This closes the "dispatch then log out within one poll" gap; the
+  workshop pointer is usually gone by then, so no fresh read is attempted.
 - Builds a v1 payload from a fresh workshop snapshot and posts it with
   `Authorization: Bearer <token>`.
 - Retries transient failures (network errors, timeouts, HTTP 408/429/5xx) up to three
@@ -259,6 +262,7 @@ Both windows satisfy Dalamud's plugin validation; there is no separate settings 
 - Not verified: behaviour inside a running game client (no game client was used), including
   whether the character identity provider returns the expected values at login, and the
   actual workshop-reading implementation, which does not exist yet.
+
 
 
 

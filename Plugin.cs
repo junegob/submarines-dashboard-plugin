@@ -21,7 +21,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Configuration _configuration;
     private readonly IngestClient _ingestClient;
     private readonly ICharacterIdentityProvider _identityProvider;
-    private readonly ISubmarineStateReader _reader;
+    private readonly CachingSubmarineStateReader _reader;
     private readonly ReportCoordinator _coordinator;
     private readonly WindowSystem _windowSystem = new("SubmarinesDashboard");
     private readonly ConfigWindow _configWindow;
@@ -31,6 +31,7 @@ public sealed class Plugin : IDalamudPlugin
     private DateTime _nextWorkshopCheck = DateTime.MinValue;
     private string? _lastWorkshopSignature;
     private bool _workshopUnavailable;
+    private string? _lastSentSignature;
     private int _reportInFlight;
 
     public Plugin(
@@ -58,7 +59,7 @@ public sealed class Plugin : IDalamudPlugin
 
         _ingestClient = new IngestClient(log: message => _log.Debug(message));
         _identityProvider = new DalamudCharacterIdentityProvider(playerState);
-        _reader = new GameSubmarineStateReader(playerState, dataManager, log);
+        _reader = new CachingSubmarineStateReader(new GameSubmarineStateReader(playerState, dataManager, log));
 
         _coordinator = new ReportCoordinator(
             CurrentSettings,
@@ -116,9 +117,55 @@ public sealed class Plugin : IDalamudPlugin
         _ = ReportOutcomeAsync("login");
     }
 
+    /// <summary>
+    /// Sends the last snapshot that was actually readable, if it differs from what the
+    /// server already has. The workshop pointer is usually gone by now, so this is the
+    /// only chance to report a dispatch made within the last poll interval.
+    /// </summary>
     private void OnLogout(int type, int code)
     {
         _lastWorkshopSignature = null;
+        _workshopUnavailable = false;
+
+        var cached = _reader.Cached;
+        if (cached is null)
+        {
+            return;
+        }
+
+        var signature = BuildSignature(cached.Snapshot);
+        if (string.Equals(signature, _lastSentSignature, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _ = SendCachedOnLogoutAsync(cached, signature);
+    }
+
+    private async Task SendCachedOnLogoutAsync(
+        CachingSubmarineStateReader.CachedSnapshot cached,
+        string signature)
+    {
+        try
+        {
+            var outcome = await _coordinator
+                .ReportCachedAsync("logout", cached.Key, cached.Snapshot, _disposeCts.Token)
+                .ConfigureAwait(false);
+
+            if (outcome.Status == ReportStatus.Sent)
+            {
+                _lastSentSignature = signature;
+                _log.Information("Logout report sent from the last readable snapshot.");
+            }
+            else
+            {
+                _log.Debug($"Logout report skipped: {outcome.Message}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _log.Debug(ex, "Logout report failed.");
+        }
     }
 
     /// <summary>
@@ -226,7 +273,11 @@ public sealed class Plugin : IDalamudPlugin
         try
         {
             var outcome = await RunReportAsync("change").ConfigureAwait(false);
-            if (outcome is null || outcome.Status != ReportStatus.Sent)
+            if (outcome is not null && outcome.Status == ReportStatus.Sent)
+            {
+                _lastSentSignature = _lastWorkshopSignature;
+            }
+            else
             {
                 // Forget the fingerprint so the next poll retries instead of waiting
                 // for the fleet to change again after a transient failure.
@@ -247,7 +298,15 @@ public sealed class Plugin : IDalamudPlugin
     private async Task ReportOutcomeAsync(string trigger)
     {
         var outcome = await RunReportAsync(trigger).ConfigureAwait(false);
-        if (outcome is not null && outcome.Status != ReportStatus.Sent)
+
+        if (outcome is not null && outcome.Status == ReportStatus.Sent)
+        {
+            var cached = _reader.Cached;
+            _lastSentSignature = cached is null ? null : BuildSignature(cached.Snapshot);
+            return;
+        }
+
+        if (outcome is not null)
         {
             _log.Debug($"Automatic report ({trigger}): {outcome.Message}");
         }
@@ -350,6 +409,7 @@ public sealed class Plugin : IDalamudPlugin
         return _pluginInterface.GetPluginConfig() as Configuration ?? _configuration;
     }
 }
+
 
 
 

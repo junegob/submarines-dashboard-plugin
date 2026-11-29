@@ -23,6 +23,7 @@
     <Compile Include="..\..\IngestClient.cs" Link="Linked\IngestClient.cs" />
     <Compile Include="..\..\ReportCoordinator.cs" Link="Linked\ReportCoordinator.cs" />
     <Compile Include="..\..\SectorCode.cs" Link="Linked\SectorCode.cs" />
+    <Compile Include="..\..\CachingSubmarineStateReader.cs" Link="Linked\CachingSubmarineStateReader.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,5 +41,6 @@
     </PackageReference>
   </ItemGroup>
 </Project>
+
 
 

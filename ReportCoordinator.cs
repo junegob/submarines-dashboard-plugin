@@ -10,9 +10,8 @@ public enum ReportStatus
 public sealed record ReportOutcome(ReportStatus Status, string Message, IngestSendResult? Result = null);
 
 /// <summary>
-/// Orchestrates one report: opt-in check, fresh state read, payload build, send.
-/// Holds no payload and no character state between calls, so a report can never
-/// reuse a payload captured for a different character.
+/// Orchestrates one report: opt-in check, state read, payload build, send.
+/// Holds no payload or character state between calls.
 /// </summary>
 public sealed class ReportCoordinator
 {
@@ -40,7 +39,26 @@ public sealed class ReportCoordinator
         _logWarning = logWarning;
     }
 
-    public async Task<ReportOutcome> ReportAsync(string trigger, CancellationToken cancellationToken)
+    /// <summary>Reads the workshop right now and reports it.</summary>
+    public Task<ReportOutcome> ReportAsync(string trigger, CancellationToken cancellationToken) =>
+        ExecuteAsync(trigger, null, cancellationToken);
+
+    /// <summary>
+    /// Reports a snapshot captured earlier, for the logout path where the client is
+    /// already tearing down and a fresh read would return null. Authorization is
+    /// checked against the cached character key.
+    /// </summary>
+    public Task<ReportOutcome> ReportCachedAsync(
+        string trigger,
+        CharacterKey character,
+        CharacterWorkshopSnapshot snapshot,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync(trigger, (character, snapshot), cancellationToken);
+
+    private async Task<ReportOutcome> ExecuteAsync(
+        string trigger,
+        (CharacterKey Key, CharacterWorkshopSnapshot Snapshot)? cached,
+        CancellationToken cancellationToken)
     {
         if (!await _gate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
         {
@@ -50,16 +68,18 @@ public sealed class ReportCoordinator
         try
         {
             var identity = _identityProvider.GetCurrentCharacter();
-            if (identity is null)
+            var key = cached?.Key ?? identity?.Key;
+
+            if (key is null)
             {
                 return new ReportOutcome(ReportStatus.Skipped, "no character is logged in");
             }
 
             var settings = _settings();
 
-            if (!settings.IsAllowed(identity.Key))
+            if (!settings.IsAllowed(key))
             {
-                var message = $"{identity.CharacterName} is not on the opt-in allowlist; nothing was sent";
+                var message = $"{key.Name} is not on the opt-in allowlist; nothing was sent";
                 _logInformation(message);
                 return new ReportOutcome(ReportStatus.Skipped, message);
             }
@@ -71,8 +91,7 @@ public sealed class ReportCoordinator
                 return new ReportOutcome(ReportStatus.Skipped, message);
             }
 
-            // Always a fresh read. Nothing is cached between reports.
-            var snapshot = _stateReader.Read(identity.Key);
+            var snapshot = cached?.Snapshot ?? _stateReader.Read(key);
             if (snapshot is null || snapshot.Submarines.Count == 0)
             {
                 var message = "workshop submarine state is unavailable; nothing was sent";
@@ -85,13 +104,17 @@ public sealed class ReportCoordinator
                 DateTimeOffset.UtcNow,
                 snapshot);
 
-            // A character switch (logout/login) between read and send must discard the payload.
-            var current = _identityProvider.GetCurrentCharacter();
-            if (current is null || !current.Key.Equals(identity.Key))
+            // A character switch between read and send must discard a freshly read
+            // payload. A cached logout report is exempt: the character leaving is expected.
+            if (cached is null)
             {
-                var message = "character changed while the report was being built; payload discarded";
-                _logWarning(message);
-                return new ReportOutcome(ReportStatus.Skipped, message);
+                var current = _identityProvider.GetCurrentCharacter();
+                if (current is null || !current.Key.Equals(key))
+                {
+                    var message = "character changed while the report was being built; payload discarded";
+                    _logWarning(message);
+                    return new ReportOutcome(ReportStatus.Skipped, message);
+                }
             }
 
             var result = await _transport.SendAsync(
