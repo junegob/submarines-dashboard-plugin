@@ -156,14 +156,15 @@ Dalamud.
    `https://junegob.eu/submarines/dalamud/repo.private.json`
 3. Save, then open `/xlplugins`, search for **Submarines Dashboard** and install it.
 
-Dalamud fetches the manifest and the plugin zip from this site, so the plugin
-repository itself can stay private. The manifest points at
-`https://junegob.eu/submarines/dalamud/SubmarinesDashboard.zip`.
+Dalamud fetches the manifest from this site; the plugin itself comes from the
+GitHub release asset
+`https://github.com/junegob/submarines-dashboard-plugin/releases/latest/download/latest.zip`.
+**The repository must be public**, because Dalamud downloads the asset without
+credentials.
 
-Publishing an update means: build in Release, copy
-`bin\Release\SubmarinesDashboard\latest.zip` into
-`submarines-dashboard-fe/public/dalamud/SubmarinesDashboard.zip`, bump
-`AssemblyVersion` and `LastUpdate` in both manifests, and deploy the frontend.
+Publishing an update means: bump `<Version>` in the project file, build in
+Release, tag a release, upload `bin\Release\SubmarinesDashboard\latest.zip` as
+`latest.zip`, then bump `AssemblyVersion` and `LastUpdate` in the manifest.
 Dalamud offers the update once the manifest version is newer than the installed
 one.
 
