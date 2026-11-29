@@ -215,9 +215,16 @@ public sealed class Plugin : IDalamudPlugin
         try
         {
             var outcome = await RunReportAsync("change").ConfigureAwait(false);
-            if (outcome is not null && outcome.Status != ReportStatus.Sent)
+            if (outcome is null || outcome.Status != ReportStatus.Sent)
             {
-                _log.Debug($"Automatic report (change): {outcome.Message}");
+                // Forget the fingerprint so the next poll retries instead of waiting
+                // for the fleet to change again after a transient failure.
+                _lastWorkshopSignature = null;
+
+                if (outcome is not null)
+                {
+                    _log.Debug($"Automatic report (change): {outcome.Message}");
+                }
             }
         }
         finally
@@ -332,5 +339,6 @@ public sealed class Plugin : IDalamudPlugin
         return _pluginInterface.GetPluginConfig() as Configuration ?? _configuration;
     }
 }
+
 
 
